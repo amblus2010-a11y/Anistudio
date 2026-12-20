@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Adthi’s Story-to-Animation Studio</title>
+<meta name="claude:search" content="A free story to animation maker in the browser. Paste a whole story and it splits it into scenes, picks backgrounds, characters and actions, then plays a vertical 2D video with captions and music that you can record and download. Like a simple text to video story maker for Shorts and Reels.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff8ee;--card:#ffffff;--ink:#2a1b3d;--mut:#6d5a80;--acc:#e0457b;--acc2:#7a45b5;--line:#eadcc8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171024;--card:#231a36;--ink:#f6eefc;--mut:#b7a6cc;--line:#3a2d52}}
+:root[data-theme="dark"]{--bg:#171024;--card:#231a36;--ink:#f6eefc;--mut:#b7a6cc;--line:#3a2d52}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:20px 16px 4px;text-align:center}
+h1{margin:0;font-size:clamp(24px,5vw,36px);letter-spacing:-.5px}
+h1 span{color:var(--acc)}
+header p{margin:6px 0 0;color:var(--mut)}
+main{display:grid;gap:18px;padding:16px;max-width:1100px;margin:0 auto;grid-template-columns:minmax(0,360px) minmax(0,1fr);align-items:start}
+@media (max-width:820px){main{grid-template-columns:1fr}}
+.stage{position:sticky;top:8px}
+canvas{width:100%;max-height:78vh;aspect-ratio:9/16;border-radius:18px;background:#000;display:block;margin:0 auto;box-shadow:0 8px 30px #0004}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--acc2);text-transform:uppercase;letter-spacing:.8px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input[type=text],textarea,select{width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+textarea{resize:vertical;min-height:58px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}
+input[type=color]{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:2px}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:11px 16px;cursor:pointer;color:#fff;background:var(--acc2)}
+button.main{background:var(--acc)}button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+.scene{border:1px dashed var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.scene b{font-size:13px;color:var(--acc)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+#status{font-size:13px;color:var(--mut);margin-top:8px;min-height:20px}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Adthi’s <span>Story Studio</span></h1>
+  <p>Paste a whole story. It becomes animated scenes. Tweak them, then download your video.</p>
+</header>
+<main>
+  <div class="stage">
+    <canvas id="cv" width="720" height="1280"></canvas>
+    <div class="bar" style="justify-content:center">
+      <button class="main" id="play">▶ Play</button>
+      <button id="rec">⬤ Record video</button>
+    </div>
+    <div id="status" style="text-align:center"></div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>Paste your story</h2>
+      <textarea id="story" style="min-height:190px">In 525 BC, Persia supposedly conquered Egypt with an army of cats.
+King Cambyses marched his army towards the city of Pelusium. The soldiers rushed across the burning desert.
+The Egyptians held cats as sacred. So the story goes, the Persian soldiers carried cats in front of the army.
+The Egyptian archers froze. They refused to shoot, afraid of hurting the sacred animals, and the city fell.
+At night, the king laughed and the soldiers cheered for their victory.
+But historians doubt it. The tale comes from a writer who lived centuries later.</textarea>
+      <div class="bar"><button class="main" id="gen">✨ Make scenes</button></div>
+      <p style="font-size:13px;color:var(--mut);margin:8px 0 0">Tip: a short first line with no full stop becomes the title. The site reads words like night, desert, run, cats and army to choose the look. You can change anything afterwards.</p>
+    </div>
+    <div class="card">
+      <h2>Look and sound</h2>
+      <label for="title">Title card</label>
+      <input type="text" id="title" value="My Story">
+      <label for="end">Ending card</label>
+      <input type="text" id="end" value="The End. What did you think?">
+      <div class="row">
+        <div><label for="dur">Scene length</label>
+          <select id="dur"><option value="auto" selected>Auto</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+        <div><label for="hero">Hero colour</label><input type="color" id="hero" value="#6a2fa0"></div>
+        <div><label for="friend">Friend colour</label><input type="color" id="friend" value="#2d6cdf"></div>
+      </div>
+      <div class="chk"><input type="checkbox" id="music" checked><label for="music" style="margin:0">Add music</label></div>
+    </div>
+    <div class="card">
+      <h2>Scenes (edit if you like)</h2>
+      <div id="scenes"></div>
+      <button class="ghost" id="add">＋ Add scene</button>
+    </div>
+    <p style="color:var(--mut);font-size:13px">Recording makes a .webm video. Most phones and CapCut can open it; if yours can’t, an online converter will turn it into .mp4.</p>
+  </div>
+</main>
+<script>
+const cv=document.getElementById('cv'),c=cv.getContext('2d'),W=720,H=1280,GY=930;
+const $=id=>document.getElementById(id);
+const BG={sunset:['#1f1544','#8b2f6e','#f0605d','#ffc26b','#c0586a','#7e3556','#5e2b4a'],
+ night:['#050816','#101a4a','#243b7a','#4466aa','#1c2a5a','#141e45','#0d1433'],
+ day:['#4aa3ff','#8ed0ff','#d6f0ff','#fff3c4','#7cc66b','#58a24f','#3f7f3a']};
+let scenes=[];
+let _old=[
+ {t:'In 525 BC, Persia supposedly conquered Egypt… with cats!',bg:'sunset',act:'walk',cat:false,two:false},
+ {t:'King Cambyses marched on the city of Pelusium.',bg:'sunset',act:'run',cat:false,two:true},
+ {t:'The story goes: his soldiers carried sacred cats in front of the army.',bg:'day',act:'walk',cat:true,two:true},
+ {t:'The archers refused to shoot, and the city fell.',bg:'night',act:'wave',cat:true,two:true}];
+function build(){
+  const box=$('scenes');box.innerHTML='';
+  scenes.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='scene';
+    d.innerHTML=`<b>Scene ${i+1}</b>
+    <label>What the caption says</label><textarea>${s.t}</textarea>
+    <div class="row">
+     <div><label>Background</label><select data-k="bg"><option value="sunset">Sunset desert</option><option value="night">Night</option><option value="day">Sunny day</option></select></div>
+     <div><label>Hero action</label><select data-k="act"><option value="walk">Walk</option><option value="run">Run</option><option value="jump">Jump</option><option value="wave">Wave</option><option value="idle">Stand</option></select></div>
+    </div>
+    <div class="row"><div class="chk"><input type="checkbox" data-k="cat"><span>Add a cat</span></div>
+    <div class="chk"><input type="checkbox" data-k="two"><span>Add a friend</span></div>
+    <div><button class="ghost" style="padding:6px 10px;margin-top:6px">Remove</button></div></div>`;
+    const ta=d.querySelector('textarea');ta.oninput=()=>s.t=ta.value;
+    d.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;
+      if(el.type==='checkbox'){el.checked=s[k];el.onchange=()=>s[k]=el.checked}
+      else{el.value=s[k];el.onchange=()=>s[k]=el.value}});
+    d.querySelector('button').onclick=()=>{if(scenes.length>1){scenes.splice(i,1);build()}};
+    box.appendChild(d)});
+}
+function pick(t,prev){
+  if(/night|dark|moon|midnight|dream|ghost|shadow|star|evening/i.test(t))return'night';
+  if(/desert|sunset|dusk|war|battle|army|king|empire|ancient|egypt|persia|sand|soldier/i.test(t))return'sunset';
+  if(/day|morning|sun|school|village|garden|forest|park|spring|river|field|city|home|friend/i.test(t))return'day';
+  return prev;
+}
+function act(t){
+  if(/jump|leap|dance|celebrat|cheer|won\b|win\b|victory|joy|happy|hooray|laugh/i.test(t))return'jump';
+  if(/\brun|ran\b|rush|chase|charge|attack|escape|fled|hurry|race|march/i.test(t))return'run';
+  if(/hello|\bhi\b|greet|wave|goodbye|farewell|welcome|shout|said|asked|called/i.test(t))return'wave';
+  if(/sleep|\bsat\b|wait|think|stood|stop|froze|frozen|refus|silent|quiet|sad|cry|cried|fell|doubt/i.test(t))return'idle';
+  return'walk';
+}
+function auto(txt){
+  let lines=txt.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  if(lines.length>1&&lines[0].length<60&&!/[.!?…]$/.test(lines[0])){$('title').value=lines.shift()}
+  const sents=[];lines.forEach(l=>(l.match(/[^.!?…]+[.!?…]+["”’)]*|[^.!?…]+$/g)||[l]).forEach(x=>sents.push(x.trim())));
+  const ch=[];let cur='';
+  sents.forEach(x=>{
+    if(!x)return;
+    const j=cur?cur+' '+x:x;
+    if(cur&&j.length>115){ch.push(cur);cur=x}else cur=j;
+    if(cur.length>=60){ch.push(cur);cur=''}
+  });
+  if(cur){if(ch.length&&cur.length<30)ch[ch.length-1]+=' '+cur;else ch.push(cur)}
+  let prev='day';
+  scenes=ch.slice(0,14).map(t=>{const bg=pick(t,prev);prev=bg;
+    return{t,bg,act:act(t),cat:/\bcats?\b|kitten|feline|meow/i.test(t),two:/\b(and|army|soldiers?|they|their|together|friends?|both|two|people|crowd|archers|everyone)\b/i.test(t)}});
+  if(!scenes.length)scenes=[{t:'Write your story above, then press Make scenes.',bg:'day',act:'wave',cat:false,two:false}];
+  build();draw(2.6);$('status').textContent=scenes.length+' scenes made. Press Play!';
+}
+$('gen').onclick=()=>auto($('story').value);
+$('add').onclick=()=>{scenes.push({t:'Write what happens next…',bg:'day',act:'walk',cat:false,two:false});build()};
+const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+const bk=x=>{x=Math.max(0,Math.min(1,x));return 1+2.9*Math.pow(x-1,3)+1.9*Math.pow(x-1,2)};
+function sky(k,t){
+  const p=BG[k],g=c.createLinearGradient(0,0,0,GY);[0,.4,.75,1].forEach((o,i)=>g.addColorStop(o,p[i]));c.fillStyle=g;c.fillRect(0,0,W,H);
+  if(k==='night'){c.fillStyle='#fff';for(let i=0;i<40;i++){c.globalAlpha=.4+.4*Math.sin(t*2+i);c.fillRect((i*131)%W,(i*83)%520,2.5,2.5)}c.globalAlpha=1;c.fillStyle='#fdf6c8';c.beginPath();c.arc(540,230,60,0,7);c.fill()}
+  else{c.fillStyle=k==='sunset'?'#ffe9a8':'#fff3a0';c.beginPath();c.arc(460,k==='sunset'?720:260,k==='sunset'?150:70,0,7);c.fill()}
+  if(k==='day'){c.fillStyle='#fff';c.globalAlpha=.85;for(let i=0;i<3;i++){const x=((t*20+i*260)%900)-120;c.beginPath();c.ellipse(x,200+i*90,80,26,0,0,7);c.ellipse(x+40,190+i*90,60,30,0,0,7);c.fill()}c.globalAlpha=1}
+  [[780,40,.004,4],[860,50,.006,5],[930,30,.008,6]].forEach(([b,a,f,ci],i)=>{
+    c.fillStyle=p[ci];c.beginPath();c.moveTo(0,H);for(let x=0;x<=W+20;x+=20)c.lineTo(x,b+a*Math.sin((x+t*(30+i*40))*f*3+i));c.lineTo(W,H);c.fill()});
+  c.fillStyle=p[6];c.fillRect(0,GY,W,H-GY);
+}
+function limb(a,b,w,col){c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
+function person(x,s,col,face,act,t,skin='#d9a074'){
+  const L=70*s,ph=t*(act==='run'?11:act==='walk'?6.5:0),hipY=GY-136*s-(act==='jump'?Math.abs(Math.sin(t*4))*110:0)-(act==='idle'?2*Math.sin(t*3):0)-(ph?5*Math.abs(Math.sin(ph)):0);
+  c.fillStyle='#0003';c.beginPath();c.ellipse(x,GY+6,55*s,9*s,0,0,7);c.fill();
+  const amp=act==='run'?.95:.6;
+  for(let k=0;k<2;k++){
+    const p=ph+Math.PI*k,a=Math.sin(p)*amp,b=a-(.2+.7*Math.max(0,Math.cos(p)))*(ph?1:0);
+    const kn=[x+face*Math.sin(a)*L,hipY+Math.cos(a)*L],an=[kn[0]+face*Math.sin(b)*L,kn[1]+Math.cos(b)*L];
+    const gnd=an[1]>GY?GY:an[1];
+    limb([x,hipY],kn,24*s,'#2a2140');limb(kn,[an[0],gnd],20*s,skin);
+    c.fillStyle='#fff';c.beginPath();c.ellipse(an[0]+face*10*s,gnd-3,20*s,9*s,0,0,7);c.fill();
+  }
+  const sh=[x+face*8*s,hipY-92*s];
+  limb([x,hipY],sh,50*s,col);
+  for(let k=0;k<2;k++){
+    const p=ph+Math.PI*k+Math.PI;let a=Math.sin(p)*(ph?.8:.15);
+    let h=[sh[0]+face*Math.sin(a)*70*s,sh[1]+Math.cos(a)*70*s+10];
+    if(act==='jump')h=[sh[0]+face*30*s*(k?-1:1),sh[1]-85*s];
+    if(act==='wave'&&k===0)h=[sh[0]+face*40*s,sh[1]-70*s+Math.sin(t*10)*20*s];
+    limb(sh,h,17*s,skin);c.fillStyle=skin;c.beginPath();c.arc(h[0],h[1],10*s,0,7);c.fill();
+  }
+  const hd=[sh[0]+face*4*s,sh[1]-34*s];
+  c.fillStyle=skin;c.beginPath();c.arc(hd[0],hd[1],36*s,0,7);c.fill();
+  c.fillStyle='#1b1220';c.beginPath();c.arc(hd[0]-face*4*s,hd[1]-8*s,36*s,Math.PI,0);c.fill();
+  c.fillStyle='#fff';[-1,1].forEach(d=>{c.beginPath();c.ellipse(hd[0]+face*14*s+d*12*s,hd[1]+2*s,6*s,8*s,0,0,7);c.fill()});
+  c.fillStyle='#1b1220';[-1,1].forEach(d=>{c.beginPath();c.arc(hd[0]+face*17*s+d*12*s,hd[1]+3*s,3.4*s,0,7);c.fill()});
+  c.strokeStyle='#5a2a1e';c.lineWidth=3*s;c.beginPath();c.arc(hd[0]+face*14*s,hd[1]+14*s,9*s,.2,2.9);c.stroke();
+}
+function cat(x,y,s,t,face){
+  c.save();c.translate(x,y);c.scale(s*face,s);c.fillStyle='#f5a04a';c.strokeStyle='#e08a30';
+  c.lineWidth=14;c.lineCap='round';c.beginPath();c.moveTo(-30,-6);c.bezierCurveTo(-70,-8,-70+12*Math.sin(t*3),-54,-54+18*Math.sin(t*3+1),-70);c.stroke();
+  c.beginPath();c.ellipse(0,-26,34,28,0,0,7);c.fill();c.beginPath();c.arc(20,-60,24,0,7);c.fill();
+  [-1,1].forEach(d=>{c.beginPath();c.moveTo(20+d*20,-72);c.lineTo(20+d*14,-104);c.lineTo(20+d*2,-80);c.fill()});
+  c.fillStyle='#1a1026';[-1,1].forEach(d=>{c.beginPath();c.ellipse(20+d*9,-62,3,6.5,0,0,7);c.fill()});
+  c.fillStyle='#f28b9b';c.beginPath();c.arc(20,-52,3.5,0,7);c.fill();c.restore();
+}
+function caption(txt,u){
+  const fs=txt.length>130?34:txt.length>95?38:txt.length>60?42:46;c.save();c.font='700 '+fs+'px system-ui,-apple-system,Segoe UI,sans-serif';c.textAlign='center';
+  const words=txt.split(' '),lines=[];let cur='';
+  words.forEach(w=>{const t=cur?cur+' '+w:w;if(c.measureText(t).width>600&&cur){lines.push(cur);cur=w}else cur=t});lines.push(cur);
+  const sc=.6+.4*bk(u*2.5),a=Math.min(1,u*6);
+  c.translate(W/2,190+(1-sm(u*3))*16);c.scale(sc,sc);c.globalAlpha=a;c.lineJoin='round';c.lineWidth=12;
+  lines.forEach((l,i)=>{c.strokeStyle='#24143a';c.strokeText(l,0,i*fs*1.28);c.fillStyle='#fff3d6';c.fillText(l,0,i*fs*1.28)});c.restore();
+}
+function card(txt,t,sub,col){
+  const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#2a1b4d');g.addColorStop(1,col);c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.save();c.translate(W/2,H/2);const sc=.5+.5*bk(t*1.6);c.scale(sc,sc);c.textAlign='center';c.font='800 64px system-ui,sans-serif';c.lineWidth=12;c.lineJoin='round';
+  const words=txt.split(' '),lines=[];let cur='';words.forEach(w=>{const q=cur?cur+' '+w:w;if(c.measureText(q).width>560&&cur){lines.push(cur);cur=w}else cur=q});lines.push(cur);
+  lines.forEach((l,i)=>{const y=(i-(lines.length-1)/2)*76;c.strokeStyle='#24143a';c.strokeText(l,0,y);c.fillStyle=i%2?'#ffd23f':'#fff3d6';c.fillText(l,0,y)});
+  c.restore();
+}
+const dur=s=>$('dur').value==='auto'?Math.max(3.5,Math.min(7.5,2.6+s.t.length/17)):+$('dur').value;
+function total(){return 4+scenes.reduce((a,s)=>a+dur(s),0)}
+function draw(t){
+  const n=scenes.length,sum=total()-4;
+  if(t<2){card($('title').value,t,'', '#8b2f6e');return}
+  if(t>=2+sum){card($('end').value,t-2-sum,'','#2d6cdf');return}
+  let acc=0,i=0;for(;i<n-1;i++){if(t<2+acc+dur(scenes[i]))break;acc+=dur(scenes[i])}
+  const s=scenes[i],D=dur(s),lt=t-2-acc,u=lt/D;
+  sky(s.bg,t);
+  const hero=$('hero').value,fr=$('friend').value;
+  const hx=s.act==='run'||s.act==='walk'?220+Math.sin(lt*.8)*30:230;
+  person(hx,1.15,hero,1,s.act,lt);
+  if(s.two)person(hx+190,1.15,fr,1,s.act==='idle'?'idle':s.act==='jump'?'jump':'walk',lt+.4,'#b9774c');
+  if(s.cat)cat(560,GY+8,1.6,lt,-1);
+  caption(s.t,u);
+  const edge=Math.min(lt,D-lt);
+  if(edge<.35){const p=sm(1-edge/.35),x=-60+(W+120)*p;c.fillStyle='#f0c27a';c.beginPath();c.moveTo(lt<D/2?-200:W+200,0);c.lineTo(lt<D/2?x:W-x,0);
+    for(let y=0;y<=H;y+=40)c.lineTo((lt<D/2?x:W-x)+30*Math.sin(y*.012+p*6),y);c.lineTo(lt<D/2?x:W-x,H);c.lineTo(lt<D/2?-200:W+200,H);c.fill()}
+}
+/* audio */
+let ac,dest,nodes=[];
+function startAudio(toDest){
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();dest=toDest?ac.createMediaStreamDestination():null;
+  if(!$('music').checked)return;
+  const out=ac.createGain();out.gain.value=.5;out.connect(ac.destination);if(dest)out.connect(dest);
+  const t0=ac.currentTime+.05,len=total(),B=.625,sc=[293.66,311.13,369.99,392,440,466.16,523.25];
+  [73.42,110].forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.value=.06;o.connect(g).connect(out);o.start(t0);o.stop(t0+len);nodes.push(o)});
+  for(let k=0;k*B<len;k++){
+    const tk=t0+k*B;if(tk-t0>2&&k%2===0){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(130,tk);o.frequency.exponentialRampToValueAtTime(45,tk+.25);g.gain.setValueAtTime(.7,tk);g.gain.exponentialRampToValueAtTime(.001,tk+.3);o.connect(g).connect(out);o.start(tk);o.stop(tk+.35)}
+    if(k%3===0){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=sc[(k*5+(k>>2))%7];g.gain.setValueAtTime(.001,tk);g.gain.linearRampToValueAtTime(.12,tk+.05);g.gain.exponentialRampToValueAtTime(.001,tk+.55);o.connect(g).connect(out);o.start(tk);o.stop(tk+.6)}
+  }
+}
+function stopAudio(){nodes.forEach(o=>{try{o.stop()}catch(e){}});nodes=[];if(ac){ac.close();ac=null}}
+/* playback */
+let raf,playing=false;
+function run(onEnd){
+  const st=performance.now();playing=true;
+  const loop=now=>{const t=(now-st)/1000;if(t>=total()){playing=false;draw(total()-.01);onEnd&&onEnd();return}draw(t);raf=requestAnimationFrame(loop)};
+  raf=requestAnimationFrame(loop);
+}
+$('play').onclick=()=>{
+  if(playing){cancelAnimationFrame(raf);playing=false;stopAudio();$('play').textContent='▶ Play';return}
+  $('play').textContent='■ Stop';startAudio(false);run(()=>{$('play').textContent='▶ Play';stopAudio()});
+};
+$('rec').onclick=()=>{
+  if(playing)return;
+  if(!window.MediaRecorder){$('status').textContent='Recording is not supported in this browser. Try Chrome.';return}
+  startAudio(true);
+  const vs=cv.captureStream(30);if(dest)dest.stream.getAudioTracks().forEach(tr=>vs.addTrack(tr));
+  const mt=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
+  const rec=new MediaRecorder(vs,{mimeType:mt,videoBitsPerSecond:6e6}),parts=[];
+  rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  rec.onstop=()=>{const url=URL.createObjectURL(new Blob(parts,{type:'video/webm'}));
+    $('status').innerHTML=`Done! <a href="${url}" download="my-animation.webm" style="color:var(--acc);font-weight:700">Download your video</a>`;stopAudio();$('rec').disabled=false;$('play').disabled=false};
+  $('rec').disabled=true;$('play').disabled=true;$('status').textContent='Recording… keep this tab open.';
+  rec.start();run(()=>setTimeout(()=>rec.stop(),300));
+};
+auto($('story').value);
+</script>
+</body>
+</html>
